@@ -1,0 +1,87 @@
+# Despliegue por environment:
+#   - push a develop -> staging (automático)
+#   - push a main    -> production (con aprobación manual configurada en
+#                                   Settings → Environments → production)
+#
+# Importante: los secrets RENDER_SERVICE_ID y RENDER_API_KEY deben
+# configurarse POR ENVIRONMENT (no a nivel de repositorio), porque cada
+# environment apunta a un servicio distinto de Render.
+name: Deploy Environments
+
+on:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  deploy-staging:
+    needs: test
+    # Solo cuando el push fue a develop. Así main nunca despliega aquí.
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://github-actions-lab-staging.onrender.com
+    steps:
+      - name: Disparar deploy en Render (staging)
+        run: |
+          curl -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_SERVICE_ID }}/deploys" \
+            -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{"clearCache":"do_not_clear"}'
+
+      - name: Esperar a que Render termine
+        run: sleep 90
+
+      - name: Health check staging
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" https://github-actions-lab-staging.onrender.com/)
+          echo "HTTP status: $status"
+          if [ "$status" != "200" ]; then
+            echo "Health check falló en staging."
+            exit 1
+          fi
+
+  deploy-production:
+    needs: test
+    # Solo cuando el push fue a main. Además, el environment "production"
+    # tiene aprobación manual configurada en GitHub, así que este job se
+    # queda en espera hasta que un reviewer autorice.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://github-actions-lab-prod.onrender.com
+    steps:
+      - name: Disparar deploy en Render (producción)
+        run: |
+          curl -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_SERVICE_ID }}/deploys" \
+            -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{"clearCache":"do_not_clear"}'
+
+      - name: Esperar a que Render termine
+        run: sleep 90
+
+      - name: Health check producción
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" https://github-actions-lab-prod.onrender.com/)
+          echo "HTTP status: $status"
+          if [ "$status" != "200" ]; then
+            echo "Health check falló en producción."
+            exit 1
+          fi

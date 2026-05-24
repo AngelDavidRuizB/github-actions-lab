@@ -56,19 +56,30 @@ Hay un workflow `Build` que corre en cada push a `main`. Tiene dos jobs:
 
 ## Despliegue
 
-Cada push a `main` ejecuta el workflow `Deploy`, que primero corre el
-pipeline de tests como "gate" y, si pasa, dispara un deploy en Render
-llamando a la API. Tras el deploy se hace un health check contra la URL
-pública.
+El despliegue lo maneja el workflow `Deploy Environments`, que separa
+staging y producción usando los environments de GitHub:
 
-URL de la app desplegada (staging):
-<https://github-actions-lab-staging.onrender.com>
+- **Push a `develop`** → deploy automático a **staging**.
+- **Push (o merge) a `main`** → deploy a **producción** con aprobación
+  manual. El job se queda en espera hasta que un reviewer autorice en
+  la pestaña *Actions*.
 
-Para que el workflow funcione hay que configurar dos secrets en
-**GitHub → Settings → Secrets and variables → Actions**:
+URLs:
 
-- `RENDER_API_KEY` — token de la API de Render.
-- `RENDER_SERVICE_ID` — id del servicio en Render que queremos desplegar.
+- Staging:    <https://github-actions-lab-staging.onrender.com>
+- Producción: <https://github-actions-lab-prod.onrender.com>
 
-Los secrets nunca van al repo: GitHub los inyecta como variables al
-runner solo durante la ejecución del job.
+### Configuración de secrets
+
+Los reviewers y secrets se configuran en
+**GitHub → Settings → Environments**:
+
+1. Crear los environments `staging` y `production`.
+2. En `production`, marcar "Required reviewers" y agregar a los
+   responsables.
+3. En cada environment, definir sus propios secrets:
+   - `RENDER_API_KEY`
+   - `RENDER_SERVICE_ID` (apuntando al servicio de Render correspondiente)
+
+Definirlos por environment (y no a nivel de repositorio) permite que
+staging y producción apunten a servicios distintos sin pisarse.
