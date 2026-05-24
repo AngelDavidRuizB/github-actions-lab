@@ -30,12 +30,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      # Composite action local que encapsula setup de Node + npm ci.
+      # Evita repetir esos tres pasos en cada workflow.
+      - uses: ./.github/actions/setup-and-install
         with:
           node-version: ${{ inputs.node-version }}
-          cache: npm
-
-      - run: npm ci
 
       - name: Lint
         if: ${{ inputs.run-lint }}
