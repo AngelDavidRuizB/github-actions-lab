@@ -1,4 +1,4 @@
-const { sumar, restar, multiplicar } = require('../src/math');
+const { sumar, restar, multiplicar, dividir } = require('../src/math');
 
 describe('math', () => {
   test('sumar dos enteros positivos', () => {
@@ -19,5 +19,17 @@ describe('math', () => {
 
   test('multiplicar negativos da positivo', () => {
     expect(multiplicar(-3, -4)).toBe(12);
+  });
+
+  test('dividir caso normal', () => {
+    expect(dividir(10, 2)).toBe(5);
+  });
+
+  test('dividir con resultado decimal', () => {
+    expect(dividir(7, 2)).toBe(3.5);
+  });
+
+  test('dividir por cero lanza error', () => {
+    expect(() => dividir(5, 0)).toThrow();
   });
 });

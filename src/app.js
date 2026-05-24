@@ -1,5 +1,5 @@
 const express = require('express');
-const { sumar, restar, multiplicar } = require('./math');
+const { sumar, restar, multiplicar, dividir } = require('./math');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -7,7 +7,7 @@ const PORT = process.env.PORT || 3000;
 app.get('/', (req, res) => {
   res.json({
     mensaje: 'API de calculadora — laboratorio de GitHub Actions',
-    endpoints: ['/sumar/:a/:b', '/restar/:a/:b', '/multiplicar/:a/:b']
+    endpoints: ['/sumar/:a/:b', '/restar/:a/:b', '/multiplicar/:a/:b', '/dividir/:a/:b']
   });
 });
 
@@ -28,6 +28,16 @@ app.get('/multiplicar/:a/:b', (req, res) => {
   const a = Number(req.params.a);
   const b = Number(req.params.b);
   res.json({ operacion: 'multiplicar', resultado: multiplicar(a, b) });
+});
+
+app.get('/dividir/:a/:b', (req, res) => {
+  const a = Number(req.params.a);
+  const b = Number(req.params.b);
+  try {
+    res.json({ operacion: 'dividir', resultado: dividir(a, b) });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
 });
 
 // Solo arrancamos el servidor si este archivo se ejecuta directamente,

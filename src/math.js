@@ -13,4 +13,11 @@ function multiplicar(a, b) {
   return a * b;
 }
 
-module.exports = { sumar, restar, multiplicar };
+function dividir(a, b) {
+  if (b === 0) {
+    throw new Error('División por cero');
+  }
+  return a / b;
+}
+
+module.exports = { sumar, restar, multiplicar, dividir };
