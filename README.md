@@ -41,3 +41,15 @@ combinaciones de Node (18, 20, 22) y sistema operativo (Ubuntu, Windows),
 para asegurarnos de que el código funciona en distintos entornos. Está
 configurado con `fail-fast: false` para ver todos los fallos, no solo el
 primero.
+
+### Build y artifacts
+
+Hay un workflow `Build` que corre en cada push a `main`. Tiene dos jobs:
+
+1. `build`: ejecuta `npm run build` (script en `scripts/build.js`), que copia
+   `src/` a `dist/` y genera un `manifest.json` con la versión, timestamp y
+   lista de archivos. El contenido de `dist/` se sube como artifact
+   `app-build` con retención de 7 días.
+2. `verify`: depende de `build`, descarga el artifact y comprueba que los
+   archivos esperados están ahí. Es el lugar donde más adelante encajaría
+   un paso de despliegue real.

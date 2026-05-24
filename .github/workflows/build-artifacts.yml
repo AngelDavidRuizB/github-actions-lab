@@ -1,0 +1,58 @@
+# Genera el build de la app y lo pasa entre jobs como artifact.
+# El segundo job simula lo que haría un job de despliegue real.
+name: Build
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Listar contenido de dist
+        run: ls -la dist
+
+      - name: Subir artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-build
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
+
+  # Este job simula lo que haría un deploy: descarga el artifact
+  # generado por `build` y verifica que llegó completo.
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: app-build
+          path: dist
+
+      - name: Verificar archivos esperados
+        run: |
+          test -f dist/app.js
+          test -f dist/math.js
+          test -f dist/manifest.json
+
+      - name: Mostrar manifest
+        run: cat dist/manifest.json
