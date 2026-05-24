@@ -21,3 +21,15 @@ Endpoints disponibles:
 - `GET /sumar/:a/:b`
 - `GET /restar/:a/:b`
 - `GET /multiplicar/:a/:b`
+
+## CI/CD
+
+![CI](https://github.com/AngelDavidRuizB/github-actions-lab/actions/workflows/ci.yml/badge.svg)
+
+El proyecto usa GitHub Actions para integración continua. En cada push a `main`
+o `develop`, y en cada pull request a `main`, se ejecutan:
+
+- ESLint (`npm run lint`)
+- Tests con Jest (`npm test`)
+
+Si alguno falla, el workflow falla y el badge de arriba se pone en rojo.
