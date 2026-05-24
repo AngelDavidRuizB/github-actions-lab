@@ -28,7 +28,7 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       # Composite action local que encapsula setup de Node + npm ci.
       # Evita repetir esos tres pasos en cada workflow.
