@@ -1,0 +1,58 @@
+# Despliegue automático a Render cuando hay push a main.
+# Antes de desplegar exigimos que el pipeline de tests pase como "gate".
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    # El environment permite a GitHub mostrar la URL desplegada y aplicar
+    # reglas de protección si las configuramos en Settings.
+    environment:
+      name: staging
+      url: https://github-actions-lab-staging.onrender.com
+    steps:
+      # Los secrets viven en GitHub → Settings → Secrets, nunca en el repo.
+      # Si los metiéramos en el código, cualquiera con acceso al historial
+      # los podría usar.
+      - name: Disparar deploy en Render
+        run: |
+          curl -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_SERVICE_ID }}/deploys" \
+            -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{"clearCache":"do_not_clear"}'
+
+      # En Render el plan gratuito tiene cold start, así que damos un
+      # margen antes de probar la URL. En producción real usaríamos el
+      # webhook o haríamos polling al endpoint de deploys.
+      - name: Esperar a que Render termine el deploy
+        run: sleep 90
+
+      - name: Health check
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" https://github-actions-lab-staging.onrender.com/)
+          echo "HTTP status: $status"
+          if [ "$status" != "200" ]; then
+            echo "El health check falló: la app no respondió 200."
+            echo "Revisa los logs de Render para ver si el deploy se quedó pegado."
+            exit 1
+          fi

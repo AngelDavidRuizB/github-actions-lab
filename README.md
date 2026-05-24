@@ -53,3 +53,22 @@ Hay un workflow `Build` que corre en cada push a `main`. Tiene dos jobs:
 2. `verify`: depende de `build`, descarga el artifact y comprueba que los
    archivos esperados están ahí. Es el lugar donde más adelante encajaría
    un paso de despliegue real.
+
+## Despliegue
+
+Cada push a `main` ejecuta el workflow `Deploy`, que primero corre el
+pipeline de tests como "gate" y, si pasa, dispara un deploy en Render
+llamando a la API. Tras el deploy se hace un health check contra la URL
+pública.
+
+URL de la app desplegada (staging):
+<https://github-actions-lab-staging.onrender.com>
+
+Para que el workflow funcione hay que configurar dos secrets en
+**GitHub → Settings → Secrets and variables → Actions**:
+
+- `RENDER_API_KEY` — token de la API de Render.
+- `RENDER_SERVICE_ID` — id del servicio en Render que queremos desplegar.
+
+Los secrets nunca van al repo: GitHub los inyecta como variables al
+runner solo durante la ejecución del job.
