@@ -1,0 +1,76 @@
+# Pipeline de calidad y seguridad: cobertura, auditoría de dependencias
+# y análisis estático con CodeQL. Se corre en push/PR a main y además
+# cada lunes a las 9 UTC para detectar vulnerabilidades nuevas aunque
+# nadie haya tocado el código.
+name: Quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 9 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+
+      - name: Tests con cobertura
+        run: npm run test:coverage
+
+      - name: Subir cobertura a Codecov
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/lcov.info
+          # No queremos que el CI se rompa si Codecov tiene un mal día:
+          # la cobertura es informativa, no un bloqueante de merge.
+          fail_ci_if_error: false
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+
+      - name: npm audit
+        # Informativo: si hay vulnerabilidades altas las queremos ver
+        # en los logs, pero no bloqueamos el pipeline por eso.
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+      - name: npm outdated
+        run: npm outdated || true
+
+  codeql:
+    runs-on: ubuntu-latest
+    # CodeQL necesita escribir resultados en la pestaña Security.
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Inicializar CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript
+
+      - name: Analizar
+        uses: github/codeql-action/analyze@v3

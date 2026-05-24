@@ -5,9 +5,11 @@
   "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
-    "test": "jest",
+    "test": "jest --verbose",
+    "test:coverage": "jest --verbose --coverage --coverageReporters=text --coverageReporters=lcov",
     "lint": "eslint src tests",
-    "build": "node scripts/build.js"
+    "build": "node scripts/build.js",
+    "audit:check": "npm audit --audit-level=high"
   },
   "keywords": [
     "calculadora",
