@@ -101,3 +101,38 @@ de dependencias npm y de las acciones de GitHub usadas en los
 workflows (config en `.github/dependabot.yml`).
 
 [Codecov]: https://about.codecov.io/
+
+## Arquitectura del CI/CD
+
+A medida que fuimos sumando workflows, se hizo claro que varios
+repetían los mismos pasos de setup. La versión final usa dos
+mecanismos de reutilización:
+
+### Workflow reutilizable (`reusable-ci.yml`)
+
+Es un workflow que se invoca con `uses:` desde otros workflows. Lo
+hace reutilizable el evento `workflow_call`, distinto de
+`workflow_dispatch` (que sirve para disparar manualmente). Acepta
+inputs (`node-version`, `run-lint`, `run-coverage`) y secrets
+(`CODECOV_TOKEN`), así una sola definición sirve para varios
+contextos.
+
+### Composite action (`actions/setup-and-install`)
+
+Encapsula los pasos "setup Node con caché + `npm ci` + imprimir
+versiones" en una sola acción local reutilizable. Es más granular que
+un workflow reutilizable: vive dentro de un job y reemplaza varios
+steps. Como es composite, cada `run` necesita `shell: bash` explícito.
+
+### Flujo completo
+
+```
+push a develop → Pipeline → CI (reusable) → Deploy Staging (automático)
+push a main    → Pipeline → CI (reusable) → Deploy Producción (aprobación manual)
+PR a main      → Pipeline → CI (reusable) → Solo validación, sin deploy
+```
+
+El workflow orquestador es `main-pipeline.yml`. Los workflows previos
+(`ci.yml`, `ci-matrix.yml`, `build-artifacts.yml`, `deploy-envs.yml`,
+`quality.yml`) siguen activos y cubren escenarios específicos
+(matrix, artifacts, calidad/seguridad).
