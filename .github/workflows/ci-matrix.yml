@@ -1,0 +1,43 @@
+# Corre los tests en varias combinaciones de Node y SO
+# para detectar problemas de compatibilidad temprano.
+name: CI Matrix
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node ${{ matrix.node-version }} en ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # Queremos ver TODOS los fallos de la matriz, no que se cancele
+      # apenas una combinación falla.
+      fail-fast: false
+      matrix:
+        node-version: [18, 20, 22]
+        os: [ubuntu-latest, windows-latest]
+        exclude:
+          # Node 18 ya no es LTS activo, no vale la pena gastar minutos
+          # corriéndolo también en Windows.
+          - os: windows-latest
+            node-version: 18
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm test

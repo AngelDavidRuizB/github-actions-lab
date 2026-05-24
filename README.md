@@ -33,3 +33,11 @@ o `develop`, y en cada pull request a `main`, se ejecutan:
 - Tests con Jest (`npm test`)
 
 Si alguno falla, el workflow falla y el badge de arriba se pone en rojo.
+
+### Matrix de compatibilidad
+
+Además del workflow básico hay un `CI Matrix` que corre los tests en varias
+combinaciones de Node (18, 20, 22) y sistema operativo (Ubuntu, Windows),
+para asegurarnos de que el código funciona en distintos entornos. Está
+configurado con `fail-fast: false` para ver todos los fallos, no solo el
+primero.
