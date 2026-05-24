@@ -83,3 +83,21 @@ Los reviewers y secrets se configuran en
 
 Definirlos por environment (y no a nivel de repositorio) permite que
 staging y producción apunten a servicios distintos sin pisarse.
+
+## Calidad y seguridad
+
+El workflow `Quality` agrupa varias herramientas que se ejecutan en
+push/PR a `main` y todos los lunes a las 9 UTC:
+
+- **Cobertura**: `jest --coverage` + subida a [Codecov] vía
+  `codecov/codecov-action`. Necesita el secret `CODECOV_TOKEN`.
+- **Auditoría de dependencias**: `npm audit --audit-level=high` y
+  `npm outdated`. Es informativo (no bloquea el pipeline).
+- **Análisis estático**: CodeQL para JavaScript. Los hallazgos aparecen
+  en la pestaña *Security* del repo.
+
+Adicionalmente, **Dependabot** abre PRs semanales con actualizaciones
+de dependencias npm y de las acciones de GitHub usadas en los
+workflows (config en `.github/dependabot.yml`).
+
+[Codecov]: https://about.codecov.io/
