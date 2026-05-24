@@ -1,0 +1,63 @@
+# Pipeline principal del proyecto. Orquesta el CI (delegado en el
+# workflow reutilizable) y los despliegues por environment.
+name: Pipeline
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/reusable-ci.yml
+    with:
+      node-version: '20'
+      run-lint: true
+      run-coverage: true
+    secrets: inherit
+
+  deploy-staging:
+    needs: ci
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://github-actions-lab-staging.onrender.com
+    steps:
+      - name: Disparar deploy en Render (staging)
+        run: |
+          curl -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_SERVICE_ID }}/deploys" \
+            -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{"clearCache":"do_not_clear"}'
+      - run: sleep 90
+      - name: Health check staging
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" https://github-actions-lab-staging.onrender.com/)
+          echo "HTTP status: $status"
+          [ "$status" = "200" ] || exit 1
+
+  deploy-production:
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://github-actions-lab-prod.onrender.com
+    steps:
+      - name: Disparar deploy en Render (producción)
+        run: |
+          curl -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_SERVICE_ID }}/deploys" \
+            -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d '{"clearCache":"do_not_clear"}'
+      - run: sleep 90
+      - name: Health check producción
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" https://github-actions-lab-prod.onrender.com/)
+          echo "HTTP status: $status"
+          [ "$status" = "200" ] || exit 1

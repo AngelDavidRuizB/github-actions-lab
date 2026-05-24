@@ -1,0 +1,58 @@
+# Workflow reutilizable: se invoca desde otros workflows con `uses:`.
+#
+# El evento `workflow_call` es lo que lo hace reutilizable. Es distinto
+# de `workflow_dispatch`, que se usa para disparar un workflow
+# manualmente desde la UI de Actions.
+name: Reusable CI
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        description: Versión de Node.js a usar
+        type: string
+        default: '20'
+      run-lint:
+        description: Si se ejecuta o no el linter
+        type: boolean
+        default: true
+      run-coverage:
+        description: Si se corren los tests con cobertura y se sube a Codecov
+        type: boolean
+        default: false
+    secrets:
+      CODECOV_TOKEN:
+        required: false
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        if: ${{ inputs.run-lint }}
+        run: npm run lint
+
+      - name: Tests
+        if: ${{ !inputs.run-coverage }}
+        run: npm test
+
+      - name: Tests con cobertura
+        if: ${{ inputs.run-coverage }}
+        run: npm run test:coverage
+
+      - name: Subir cobertura a Codecov
+        if: ${{ inputs.run-coverage }}
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/lcov.info
+          fail_ci_if_error: false
